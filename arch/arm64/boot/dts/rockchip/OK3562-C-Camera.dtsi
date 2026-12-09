@@ -1,0 +1,431 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Copyright (c) 2023 Forlinx Co., Ltd.
+ *
+ */
+
+/*
+    rkisp0 --> rkisp_vir0/rkisp0_vir1/rkisp0_vir2/rkisp0_vir3
+    rkisp1 --> rkisp_vir1/rkisp1_vir1/rkisp1_vir2/rkisp1_vir3
+
+    rkcif_mipi_lvds --> rkcif_mipi_lvds[0-3]_sditf
+
+    mipicamera0 --> csi2_dphy1 --> mipi0_csi2 -->rkcif_mipi_lvds  --> rkcif_mipi_lvds_sditf  -->rkisp_vir0
+    mipicamera1 --> csi2_dphy2 --> mipi1_csi2 -->rkcif_mipi_lvds1 --> rkcif_mipi_lvds1_sditf --> rkisp_vir1
+
+    csi2_dphy0 or (csi2_dphy1、csi2_dphy2)  dphy0
+    csi2_dphy3 or (csi2_dphy4、csi2_dphy5)  dphy1
+
+    mipicamera2 --> csi2_dphy4 -->  mipi2_csi2 -->rkcif_mipi_lvds2 -->rkcif_mipi_lvds2_sditf  --> rkisp_vir2
+    mipicamera3 --> csi2_dphy5 -->  mipi3_csi2 -->rkcif_mipi_lvds3 -->rkcif_mipi_lvds3_sditf  --> rkisp_vir3
+*/
+
+/ {
+	ext_cam_clk: external-camera-clock {
+        compatible = "fixed-clock";
+        clock-frequency = <24000000>;
+        clock-output-names = "CLK_CAMERA_24MHZ";
+        #clock-cells = <0>;
+    };
+
+	ext_imx415_clk: external-camera-clock {
+        compatible = "fixed-clock";
+        clock-frequency = <37125000>;
+        clock-output-names = "CLK_CAMERA_37MHZ";
+        #clock-cells = <0>;
+    };
+
+};
+
+/* ------------ OV5645------------------ */
+&i2c1 {
+    status = "okay";
+
+    cam2_ov5645: cam2_ov5645@3c {
+        status = "okay";
+        compatible = "ovti,ov5645";
+        reg = <0x3c>;
+        clocks = <&ext_cam_clk>;
+        clock-names = "xclk";
+        clock-frequency = <24000000>;
+
+        reset-gpios = <&extio EXTIO_GPIO_P13 GPIO_ACTIVE_LOW>;
+        enable-gpios = <&extio EXTIO_GPIO_P12 GPIO_ACTIVE_HIGH>;
+
+        rockchip,camera-module-index = <0>;
+        rockchip,camera-module-facing = "front";
+        rockchip,camera-module-name = "NC";
+        rockchip,camera-module-lens-name = "NC";
+        port {
+            cam2_ov5645_out: endpoint {
+                remote-endpoint = <&mipi_in_ucam2>;
+                data-lanes = <1 2>;
+            };
+        };
+    };
+};
+
+&csi2_dphy4 {
+	status = "okay";
+
+	ports {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		port@0 {
+			reg = <0>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			mipi_in_ucam2: endpoint@1 {
+				reg = <1>;
+				remote-endpoint = <&cam2_ov5645_out>;
+				data-lanes = <1 2>;
+			};
+		};
+		port@1 {
+			reg = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			csidphy3_out: endpoint@0 {
+				reg = <0>;
+				remote-endpoint = <&mipi2_csi2_input>;
+			};
+		};
+	};
+};
+
+&mipi2_csi2 {
+    status = "okay";
+    ports {
+        #address-cells = <1>;
+        #size-cells = <0>;
+        port@0 {
+            reg = <0>;
+            #address-cells = <1>;
+            #size-cells = <0>;
+            mipi2_csi2_input: endpoint@1 {
+                reg = <1>;
+                remote-endpoint = <&csidphy3_out>;
+            };
+        };
+        port@1 {
+            reg = <1>;
+            #address-cells = <1>;
+            #size-cells = <0>;
+            mipi2_csi2_output: endpoint@0 {
+                reg = <0>;
+                remote-endpoint = <&cif_mipi_lvds2>;
+            };
+        };
+    };
+};
+
+&rkcif_mipi_lvds2 {
+    status = "okay";
+    port {
+        cif_mipi_lvds2: endpoint {
+            remote-endpoint = <&mipi2_csi2_output>;
+        };
+    };
+};
+
+&rkcif_mipi_lvds2_sditf {
+    status = "disabled";
+};
+
+&i2c4 {
+    status = "okay";
+
+    cam3_ov5645: cam3_ov5645@3c {
+        status = "okay";
+        compatible = "ovti,ov5645";
+        reg = <0x3c>;
+        clocks = <&ext_cam_clk>;
+        clock-names = "xclk";
+        clock-frequency = <24000000>;
+
+        reset-gpios = <&extio EXTIO_GPIO_P15 GPIO_ACTIVE_LOW>;
+        enable-gpios = <&extio EXTIO_GPIO_P14 GPIO_ACTIVE_HIGH>;
+
+        rockchip,camera-module-index = <1>;
+        rockchip,camera-module-facing = "front";
+        rockchip,camera-module-name = "NC";
+        rockchip,camera-module-lens-name = "NC";
+        port {
+            cam3_ov5645_out: endpoint {
+                remote-endpoint = <&mipi_in_ucam3>;
+                data-lanes = <3 4>;
+            };
+        };
+    };
+};
+
+&csi2_dphy5 {
+	status = "okay";
+
+	ports {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		port@0 {
+			reg = <0>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			mipi_in_ucam3: endpoint@1 {
+				reg = <1>;
+				remote-endpoint = <&cam3_ov5645_out>;
+				data-lanes = <3 4>;
+			};
+		};
+		port@1 {
+			reg = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			csidphy4_out: endpoint@0 {
+				reg = <0>;
+				remote-endpoint = <&mipi3_csi2_input>;
+			};
+		};
+	};
+};
+
+&mipi3_csi2 {
+    status = "okay";
+    ports {
+        #address-cells = <1>;
+        #size-cells = <0>;
+        port@0 {
+            reg = <0>;
+            #address-cells = <1>;
+            #size-cells = <0>;
+            mipi3_csi2_input: endpoint@1 {
+                reg = <1>;
+                remote-endpoint = <&csidphy4_out>;
+            };
+        };
+        port@1 {
+            reg = <1>;
+            #address-cells = <1>;
+            #size-cells = <0>;
+            mipi3_csi2_output: endpoint@0 {
+                reg = <0>;
+                remote-endpoint = <&cif_mipi_lvds3>;
+            };
+        };
+    };
+};
+
+&rkcif_mipi_lvds3 {
+    status = "okay";
+    port {
+        cif_mipi_lvds3: endpoint {
+            remote-endpoint = <&mipi3_csi2_output>;
+        };
+    };
+};
+
+&rkcif_mipi_lvds3_sditf {
+    status = "disabled";
+};
+
+/*------------- OV13850 or OV13855 -----------------*/
+&i2c1 {
+    status = "okay";
+    clock-frequency = <400000>;
+
+    cam1_ov13855: cam1_ov13855@36 {
+        compatible = "ovti,ov13855";
+        status = "okay";
+        reg = <0x36>;
+
+        clocks = <&ext_cam_clk>;
+        clock-names = "xvclk";
+
+        pwdn-gpios = <&extio EXTIO_GPIO_P10 GPIO_ACTIVE_HIGH>;
+        reset-gpios = <&extio EXTIO_GPIO_P11 GPIO_ACTIVE_HIGH>;
+        rockchip,camera-module-index = <0>;
+        rockchip,camera-module-facing = "back";
+        rockchip,camera-module-name = "forlinx";
+        rockchip,camera-module-lens-name = "default";
+
+        port {
+            cam1_ov13855_out: endpoint {
+                remote-endpoint = <&mipi_in_ucam0>;
+                data-lanes = <1 2 3 4>;
+            };
+        };
+    };
+
+	cam1_ov13850: cam1_ov13850@10 {
+        compatible = "ovti,ov13850";
+        status = "disabled";
+        reg = <0x10>;
+
+        clocks = <&ext_cam_clk>;
+        clock-names = "xvclk";
+
+        pwdn-gpios = <&extio EXTIO_GPIO_P10 GPIO_ACTIVE_HIGH>;
+        reset-gpios = <&extio EXTIO_GPIO_P11 GPIO_ACTIVE_HIGH>;
+        rockchip,camera-module-index = <0>;
+        rockchip,camera-module-facing = "back";
+        rockchip,camera-module-name = "forlinx";
+        rockchip,camera-module-lens-name = "default";
+
+        port {
+            cam1_ov13850_out: endpoint {
+                remote-endpoint = <&mipi_in_ucam0>;
+                data-lanes = <1 2>;
+            };
+        };
+    };
+
+	cam1_imx415: cam1_imx415@37 {
+        compatible = "sony,imx415";
+        status = "disabled";
+        reg = <0x37>;
+
+        clocks = <&ext_imx415_clk>;
+        clock-names = "xvclk";
+
+        //power-gpios = <&extio EXTIO_GPIO_P10 GPIO_ACTIVE_HIGH>;
+        //reset-gpios = <&extio EXTIO_GPIO_P11 GPIO_ACTIVE_HIGH>;
+        power-gpios = <&extio EXTIO_GPIO_P11 GPIO_ACTIVE_HIGH>;
+        rockchip,camera-module-index = <0>;
+        rockchip,camera-module-facing = "back";
+        rockchip,camera-module-name = "forlinx";
+        rockchip,camera-module-lens-name = "default";
+
+        port {
+            cam1_imx415_out: endpoint {
+                remote-endpoint = <&mipi_in_ucam0>;
+                data-lanes = <1 2 3 4>;
+            };
+        };
+    };
+
+};
+
+&csi2_dphy0 {
+	status = "okay";
+
+	ports {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		port@0 {
+			reg = <0>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			mipi_in_ucam0: endpoint@1 {
+				reg = <1>;
+				remote-endpoint = <&cam1_ov13855_out>;
+				//remote-endpoint = <&cam1_imx415_out>;
+				data-lanes = <1 2 3 4>;
+				//remote-endpoint = <&cam1_ov13850_out>;
+				//data-lanes = <1 2>;
+			};
+		};
+		port@1 {
+			reg = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			csidphy0_out: endpoint@0 {
+				reg = <0>;
+				remote-endpoint = <&mipi0_csi2_input>;
+			};
+		};
+	};
+};
+
+&mipi0_csi2 {
+	status = "okay";
+
+	ports {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		port@0 {
+			reg = <0>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			mipi0_csi2_input: endpoint@1 {
+				reg = <1>;
+				remote-endpoint = <&csidphy0_out>;
+			};
+		};
+
+		port@1 {
+			reg = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			mipi0_csi2_output: endpoint@0 {
+				reg = <0>;
+				remote-endpoint = <&cif_mipi_in0>;
+			};
+		};
+	};
+};
+
+&rkcif_mipi_lvds {
+	status = "okay";
+
+	port {
+		cif_mipi_in0: endpoint {
+			remote-endpoint = <&mipi0_csi2_output>;
+		};
+	};
+};
+
+&rkcif_mipi_lvds_sditf {
+	status = "okay";
+
+	port {
+		mipi_lvds_sditf: endpoint {
+			remote-endpoint = <&isp_vir0>;
+		};
+	};
+};
+
+&rkisp_vir0 {
+	status = "okay";
+
+	port {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		isp_vir0: endpoint@0 {
+			reg = <0>;
+			remote-endpoint = <&mipi_lvds_sditf>;
+		};
+	};
+};
+
+&csi2_dphy0_hw {
+	status = "okay";
+};
+
+&csi2_dphy1_hw {
+	status = "okay";
+};
+
+&rkcif {
+	status = "okay";
+};
+
+&rkcif_mmu {
+	status = "okay";
+};
+
+&rkisp {
+	status = "okay";
+};
+
+&rkisp_mmu {
+	status = "okay";
+};
+
